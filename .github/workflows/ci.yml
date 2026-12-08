@@ -20,5 +20,7 @@ jobs:
       - run: npx zapier-platform validate --without-style
         env:
           EASYWEEK_HOST: https://my.easyweek.io
+          USERUID_AUTHORIZE_URL: https://id.easyweek.app/oauth/authorize
+          USERUID_TOKEN_URL: https://api.useruid.com/p/easyweek/oauth/token
           CLIENT_ID: ci
           CLIENT_SECRET: ci

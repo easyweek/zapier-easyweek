@@ -1,7 +1,7 @@
 'use strict';
 
-// Runs against a real EasyWeek account only when EASYWEEK_LIVE_TOKEN (OAuth, scopes servers mcp:business) and
-// EASYWEEK_HOST are set; it creates, moves and cancels a booking there. Use a test workspace.
+// Runs against a real EasyWeek workspace only when EASYWEEK_LIVE_TOKEN (useruid access token with mcp:business, bound to
+// a workspace) and EASYWEEK_HOST are set; it creates, moves and cancels a booking there. Use a test workspace.
 const zapier = require('zapier-platform-core');
 
 const live = process.env.EASYWEEK_LIVE_TOKEN ? describe : describe.skip;
@@ -10,6 +10,8 @@ live('live run against EasyWeek', () => {
   // The live run starts from a ready token and never calls the token endpoint.
   process.env.CLIENT_ID = 'not-used-in-live-run';
   process.env.CLIENT_SECRET = 'not-used-in-live-run';
+  process.env.USERUID_AUTHORIZE_URL = 'https://not-used-in-live-run';
+  process.env.USERUID_TOKEN_URL = 'https://not-used-in-live-run';
   const App = require('../index');
   const appTester = zapier.createAppTester(App);
   const authData = { access_token: process.env.EASYWEEK_LIVE_TOKEN };
@@ -19,9 +21,9 @@ live('live run against EasyWeek', () => {
 
   jest.setTimeout(60000);
 
-  test('connection test answers the account', async () => {
-    const account = await run(App.authentication.test);
-    expect(account.name).toBeTruthy();
+  test('connection test answers the workspace the token is bound to', async () => {
+    const workspace = await run(App.authentication.test);
+    expect(workspace.name).toBeTruthy();
   });
 
   test('dropdowns list locations, services, staff and statuses', async () => {
@@ -71,14 +73,6 @@ live('live run against EasyWeek', () => {
     expect(details.services.length).toBeGreaterThan(0);
     const sample = await run(App.triggers.booking_created.operation.perform, {}, { isLoadingSample: true });
     expect(sample.length).toBeGreaterThan(0);
-  });
-
-  test('the 1.x triggers still answer bookings', async () => {
-    const all = await run(App.triggers.new_booking.operation.perform);
-    expect(all.length).toBeGreaterThan(0);
-    expect(all[0].booking_hash_id).toBeTruthy();
-    const own = await run(App.triggers.new_user_bookings.operation.perform);
-    expect(Array.isArray(own)).toBe(true);
   });
 
   test('comment, status, trigger on status, reschedule and cancel', async () => {
@@ -132,6 +126,13 @@ live('live run against EasyWeek', () => {
       birthday: '1990-04-21',
     });
     expect(created.id).toBeTruthy();
+  });
+
+  test('sales and reviews triggers answer lists', async () => {
+    const sales = await run(App.triggers.sale_paid.operation.perform, {}, {});
+    expect(Array.isArray(sales)).toBe(true);
+    const reviews = await run(App.triggers.review_created.operation.perform);
+    expect(Array.isArray(reviews)).toBe(true);
   });
 
   test('blocks time of a staff member', async () => {

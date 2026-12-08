@@ -4,6 +4,8 @@ const nock = require('nock');
 const zapier = require('zapier-platform-core');
 
 process.env.EASYWEEK_HOST = 'https://easyweek.test';
+process.env.USERUID_AUTHORIZE_URL = 'https://id.easyweek.test/oauth/authorize';
+process.env.USERUID_TOKEN_URL = 'https://useruid.test/p/easyweek/oauth/token';
 process.env.CLIENT_ID = 'client';
 process.env.CLIENT_SECRET = 'secret';
 
@@ -26,29 +28,57 @@ const booking = (uuid, createdAt, status = 'st-1') => ({
 afterEach(() => nock.cleanAll());
 
 describe('authentication', () => {
-  test('asks for the business API scope next to the 1.x scope', async () => {
-    const url = await appTester(App.authentication.oauth2Config.authorizeUrl, {
-      inputData: { redirect_uri: 'https://zapier.com/return', state: 'xyz' },
+  test('signs in on useruid with PKCE and the business scope', () => {
+    const config = App.authentication.oauth2Config;
+    expect(config.authorizeUrl.url).toBe('{{process.env.USERUID_AUTHORIZE_URL}}');
+    expect(config.authorizeUrl.params.scope).toBe('mcp:business');
+    expect(config.enablePkce).toBe(true);
+  });
+
+  test('exchanges the code with the client secret and the code verifier', async () => {
+    nock('https://useruid.test')
+      .post('/p/easyweek/oauth/token', (body) => {
+        expect(body).toMatchObject({
+          grant_type: 'authorization_code',
+          code: 'the-code',
+          code_verifier: 'the-verifier',
+          client_id: 'client',
+          client_secret: 'secret',
+          redirect_uri: 'https://zapier.com/return',
+        });
+        return true;
+      })
+      .reply(200, { access_token: 'at', refresh_token: 'rt', expires_in: 900 });
+
+    const tokens = await appTester(App.authentication.oauth2Config.getAccessToken, {
+      inputData: { code: 'the-code', code_verifier: 'the-verifier', redirect_uri: 'https://zapier.com/return' },
     });
-    const parsed = new URL(url);
-    expect(parsed.origin + parsed.pathname).toBe('https://easyweek.test/oauth/authorize');
-    expect(parsed.searchParams.get('scope')).toBe('servers mcp:business');
-    expect(parsed.searchParams.get('client_id')).toBe('client');
+    expect(tokens).toEqual({ access_token: 'at', refresh_token: 'rt' });
   });
 
-  test('tests a connection on the 1.x endpoint', async () => {
-    nock('https://easyweek.test').get('/api/ext/services/zapier/me').reply(200, { data: { id: 7, name: 'Anna Owner' } });
+  test('keeps the rotated refresh token', async () => {
+    nock('https://useruid.test')
+      .post('/p/easyweek/oauth/token', (body) => body.grant_type === 'refresh_token' && body.refresh_token === 'refresh')
+      .reply(200, { access_token: 'at2', refresh_token: 'rt2', expires_in: 900 });
+
+    const tokens = await appTester(App.authentication.oauth2Config.refreshAccessToken, { authData });
+    expect(tokens).toEqual({ access_token: 'at2', refresh_token: 'rt2' });
+  });
+
+  test('an ended sign-in asks to reconnect', async () => {
+    nock('https://useruid.test')
+      .post('/p/easyweek/oauth/token')
+      .reply(400, { error: 'invalid_grant', error_description: 'refresh token revoked' });
+
+    await expect(appTester(App.authentication.oauth2Config.refreshAccessToken, { authData })).rejects.toThrow(
+      'Reconnect your EasyWeek account',
+    );
+  });
+
+  test('tests the connection on the workspace the token is bound to', async () => {
+    nock(API).get('/workspace').reply(200, { uuid: 'ws-1', name: 'Velora Beauty', slug: 'velora' });
     const result = await appTester(App.authentication.test, { authData });
-    expect(result.name).toBe('Anna Owner');
-  });
-});
-
-describe('1.x triggers', () => {
-  test('keep their keys and read the 1.x endpoints', async () => {
-    nock('https://easyweek.test').get('/api/ext/services/zapier/user/bookings').reply(200, [{ id: 1422, booking_hash_id: '6009746' }]);
-    const items = await appTester(App.triggers.new_user_bookings.operation.perform, { authData });
-    expect(items[0].id).toBe(1422);
-    expect(App.triggers.new_booking.display.hidden).toBe(true);
+    expect(result.name).toBe('Velora Beauty');
   });
 });
 
@@ -105,8 +135,8 @@ describe('errors', () => {
     ).rejects.toThrow('The data is not valid. This time is already taken.');
   });
 
-  test('a 1.x connection without the business scope is asked to reconnect', async () => {
-    nock(API).get('/bookings/b-1').reply(403, { message: 'Token does not have MCP scope' });
+  test('a token without a workspace is asked to reconnect', async () => {
+    nock(API).get('/bookings/b-1').reply(403, { message: 'Token is not bound to a workspace' });
 
     await expect(
       appTester(App.searches.find_booking.operation.perform, { authData, inputData: { booking_uuid: 'b-1' } }),
@@ -162,5 +192,31 @@ describe('Find Next Free Time Slot', () => {
     });
 
     expect(slot).toMatchObject({ id: '2026-12-10T14:00:00+01:00', starts_at: '2026-12-10T14:00:00+01:00', timezone: 'Europe/Berlin' });
+  });
+});
+
+describe('sales and reviews', () => {
+  test('New Paid Sale reads paid sales of the last two days', async () => {
+    nock(API)
+      .get('/orders')
+      .query((q) => q.status === 'paid' && /^\d{4}-\d{2}-\d{2}$/.test(q.date_from) && q.page === '1')
+      .reply(200, { data: [{ uuid: 'o-1', status: 'paid' }], meta: { page: 1, has_more: false } });
+    const items = await appTester(App.triggers.sale_paid.operation.perform, { authData, inputData: {}, meta: {} });
+    expect(items[0].id).toBe('o-1');
+  });
+
+  test('New Review keys a review by its booking', async () => {
+    nock(API).get('/reviews').query({ stars: '5', per_page: '100' }).reply(200, { data: [{ booking_uuid: 'b-9', stars: 5 }] });
+    const items = await appTester(App.triggers.review_created.operation.perform, { authData, inputData: { stars: '5' } });
+    expect(items[0].id).toBe('b-9');
+  });
+
+  test('Reply to Review sends the reply', async () => {
+    nock(API).put('/reviews/b-9/reply', { reply: 'Thank you!' }).reply(200, { booking_uuid: 'b-9', reply: 'Thank you!' });
+    const result = await appTester(App.creates.reply_to_review.operation.perform, {
+      authData,
+      inputData: { booking_uuid: 'b-9', reply: 'Thank you!' },
+    });
+    expect(result.id).toBe('b-9');
   });
 });

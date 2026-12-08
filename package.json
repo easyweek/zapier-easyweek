@@ -1,7 +1,7 @@
 {
   "name": "zapier-easyweek",
   "version": "2.0.0",
-  "description": "EasyWeek integration for Zapier: start Zaps on new bookings and status changes, create and manage bookings and clients.",
+  "description": "EasyWeek integration for Zapier: triggers on bookings, status changes, paid sales and reviews; actions for bookings, clients, reviews and staff time.",
   "main": "index.js",
   "license": "MIT",
   "author": {

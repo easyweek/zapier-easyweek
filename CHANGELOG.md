@@ -2,10 +2,11 @@
 
 ## 2.0.0
 
-- New Booking trigger on the business API v3, with location and staff filters and the full booking (services, staff, totals).
-- Booking Status Changed trigger.
-- Actions: Create Booking, Reschedule Booking, Cancel Booking, Change Booking Status, Set Booking Comment, Create Client, Update Client, Block Time for a Staff Member.
+A new integration; Zaps of 1.x stay on 1.x.
+
+- Sign-in with the EasyWeek account on id.easyweek.app (useruid, OAuth 2 with PKCE, scope `mcp:business`); the token is bound to the workspace chosen on the consent screen.
+- Business API v3: local times with offsets, readable error sentences.
+- Triggers: New Booking (location and staff filters, full booking with services, staff and totals), Booking Status Changed, New Paid Sale, New Review.
+- Actions: Create Booking, Reschedule Booking, Cancel Booking, Change Booking Status, Set Booking Comment, Create Client, Update Client, Block Time for a Staff Member, Reply to Review.
 - Searches: Find Client, Find or Create Client, Find Booking, Find Next Free Time Slot.
-- OAuth asks for the `mcp:business` scope next to `servers`; 1.x connections keep their triggers.
-- The 1.x triggers New Bookings and New User Bookings stay under their keys, hidden, so migrated Zaps keep running.
-- Dropdowns of upcoming bookings and clients for the Booking and Client fields.
+- Dropdowns of locations, services, staff, statuses, upcoming bookings, clients and reviews.

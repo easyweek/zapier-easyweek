@@ -9,7 +9,7 @@ const hydrators = require('./lib/hydrators');
 const dropdowns = require('./triggers/dropdowns');
 const bookingCreated = require('./triggers/booking_created');
 const bookingStatusChanged = require('./triggers/booking_status_changed');
-const legacy = require('./triggers/legacy');
+const { saleCreated, reviewCreated, replyToReview } = require('./triggers/sale_and_review');
 const bookings = require('./creates/bookings');
 const customers = require('./creates/customers');
 const searches = require('./searches');
@@ -25,8 +25,8 @@ module.exports = {
   beforeRequest: [addBearer],
   afterResponse: [handleErrors],
   hydrators,
-  triggers: byKey([bookingCreated, bookingStatusChanged, ...Object.values(dropdowns), ...Object.values(legacy)]),
-  creates: byKey([...Object.values(bookings), ...Object.values(customers)]),
+  triggers: byKey([bookingCreated, bookingStatusChanged, saleCreated, reviewCreated, ...Object.values(dropdowns)]),
+  creates: byKey([...Object.values(bookings), ...Object.values(customers), replyToReview]),
   searches: byKey(Object.values(searches)),
   searchOrCreates: {
     find_customer: {
