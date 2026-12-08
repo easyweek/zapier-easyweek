@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm test
+      # Schema check only; the values are placeholders for the variables the app requires at load time.
+      - run: npx zapier-platform validate --without-style
+        env:
+          EASYWEEK_HOST: https://my.easyweek.io
+          CLIENT_ID: ci
+          CLIENT_SECRET: ci

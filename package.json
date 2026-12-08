@@ -1,0 +1,34 @@
+{
+  "name": "zapier-easyweek",
+  "version": "2.0.0",
+  "description": "EasyWeek integration for Zapier: start Zaps on new bookings and status changes, create and manage bookings and clients.",
+  "main": "index.js",
+  "license": "MIT",
+  "author": {
+    "name": "EasyWeek",
+    "email": "support@easyweek.io",
+    "url": "https://easyweek.io/business"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/easyweek/zapier-easyweek.git"
+  },
+  "homepage": "https://zapier.com/apps/easyweek/integrations",
+  "keywords": ["zapier", "easyweek", "booking", "appointments", "scheduling", "automation"],
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "jest --testTimeout 10000",
+    "validate": "zapier-platform validate"
+  },
+  "dependencies": {
+    "zapier-platform-core": "19.3.0"
+  },
+  "devDependencies": {
+    "jest": "29.7.0",
+    "nock": "14.0.17",
+    "zapier-platform-cli": "19.3.0"
+  }
+}
