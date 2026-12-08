@@ -7,3 +7,5 @@
 - Actions: Create Booking, Reschedule Booking, Cancel Booking, Change Booking Status, Set Booking Comment, Create Client, Update Client, Block Time for a Staff Member.
 - Searches: Find Client, Find or Create Client, Find Booking, Find Next Free Time Slot.
 - OAuth asks for the `mcp:business` scope next to `servers`; 1.x connections keep their triggers.
+- The 1.x triggers New Bookings and New User Bookings stay under their keys, hidden, so migrated Zaps keep running.
+- Dropdowns of upcoming bookings and clients for the Booking and Client fields.

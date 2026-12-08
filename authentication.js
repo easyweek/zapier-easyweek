@@ -63,5 +63,5 @@ module.exports = {
     }
     return response.data.data;
   },
-  connectionLabel: '{{name}}',
+  connectionLabel: '{{bundle.inputData.name}} @ EasyWeek',
 };

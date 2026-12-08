@@ -33,6 +33,25 @@ const staffList = hidden('staff_list', 'Staff Member', 'Staff Members', async (z
   }));
 });
 
+// '2026-12-10T14:00:00+01:00' reads as '2026-12-10 14:00' in the location's own time.
+const localTime = (instant) => instant.slice(0, 16).replace('T', ' ');
+
+const fullName = (person) => [person.first_name, person.last_name].filter(Boolean).join(' ');
+
+const bookingList = hidden('booking_list', 'Booking', 'Upcoming Bookings', async (z, bundle) =>
+  (await fetchPage(z, bundle, '/bookings', { state: 'upcoming' })).map((booking) => ({
+    ...withId(booking),
+    label: [localTime(booking.starts_at), booking.customer ? fullName(booking.customer) : null].filter(Boolean).join(', '),
+  })),
+);
+
+const customerList = hidden('customer_list', 'Client', 'Clients', async (z, bundle) =>
+  (await fetchPage(z, bundle, '/customers')).map((customer) => ({
+    ...withId(customer),
+    label: [fullName(customer), customer.phone].filter(Boolean).join(', '),
+  })),
+);
+
 const statuses = (path) => async (z) => {
   const data = await request(z, 'GET', path);
   if (!Array.isArray(data.data)) {
@@ -47,4 +66,4 @@ const statusList = hidden('status_list', 'Booking Status', 'Booking Statuses', s
 // Every status of the workspace, canceled and completed included.
 const allStatusList = hidden('all_status_list', 'Booking Status', 'All Booking Statuses', statuses('/bookings/statuses/all'), false);
 
-module.exports = { locationList, serviceList, staffList, statusList, allStatusList };
+module.exports = { locationList, serviceList, staffList, statusList, allStatusList, bookingList, customerList };

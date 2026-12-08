@@ -9,6 +9,7 @@ const hydrators = require('./lib/hydrators');
 const dropdowns = require('./triggers/dropdowns');
 const bookingCreated = require('./triggers/booking_created');
 const bookingStatusChanged = require('./triggers/booking_status_changed');
+const legacy = require('./triggers/legacy');
 const bookings = require('./creates/bookings');
 const customers = require('./creates/customers');
 const searches = require('./searches');
@@ -19,10 +20,12 @@ module.exports = {
   version,
   platformVersion,
   authentication,
+  // Inputs reach perform as typed; lib/api.js compact() drops the empty ones on purpose.
+  flags: { cleanInputData: false },
   beforeRequest: [addBearer],
   afterResponse: [handleErrors],
   hydrators,
-  triggers: byKey([bookingCreated, bookingStatusChanged, ...Object.values(dropdowns)]),
+  triggers: byKey([bookingCreated, bookingStatusChanged, ...Object.values(dropdowns), ...Object.values(legacy)]),
   creates: byKey([...Object.values(bookings), ...Object.values(customers)]),
   searches: byKey(Object.values(searches)),
   searchOrCreates: {

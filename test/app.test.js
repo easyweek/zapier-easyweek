@@ -43,6 +43,15 @@ describe('authentication', () => {
   });
 });
 
+describe('1.x triggers', () => {
+  test('keep their keys and read the 1.x endpoints', async () => {
+    nock('https://easyweek.test').get('/api/ext/services/zapier/user/bookings').reply(200, [{ id: 1422, booking_hash_id: '6009746' }]);
+    const items = await appTester(App.triggers.new_user_bookings.operation.perform, { authData });
+    expect(items[0].id).toBe(1422);
+    expect(App.triggers.new_booking.display.hidden).toBe(true);
+  });
+});
+
 describe('New Booking trigger', () => {
   test('reads every page created in the last day, newest first, with the booking uuid as id', async () => {
     nock(API)

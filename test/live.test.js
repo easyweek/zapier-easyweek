@@ -59,6 +59,8 @@ live('live run against EasyWeek', () => {
     });
     state.booking = booking.id;
     expect(booking.starts_at).toBe(slot.starts_at);
+    const upcoming = await run(App.triggers.booking_list.operation.perform);
+    expect(upcoming.find((item) => item.id === state.booking).label).toContain('Zapier Live Check');
   });
 
   test('New Booking trigger sees the booking and its details hydrate', async () => {
@@ -69,6 +71,14 @@ live('live run against EasyWeek', () => {
     expect(details.services.length).toBeGreaterThan(0);
     const sample = await run(App.triggers.booking_created.operation.perform, {}, { isLoadingSample: true });
     expect(sample.length).toBeGreaterThan(0);
+  });
+
+  test('the 1.x triggers still answer bookings', async () => {
+    const all = await run(App.triggers.new_booking.operation.perform);
+    expect(all.length).toBeGreaterThan(0);
+    expect(all[0].booking_hash_id).toBeTruthy();
+    const own = await run(App.triggers.new_user_bookings.operation.perform);
+    expect(Array.isArray(own)).toBe(true);
   });
 
   test('comment, status, trigger on status, reschedule and cancel', async () => {
@@ -107,6 +117,9 @@ live('live run against EasyWeek', () => {
   test('clients: find, update, create', async () => {
     const [client] = await run(App.searches.find_customer.operation.perform, { phone });
     expect(client.first_name).toBe('Zapier');
+    const clients = await run(App.triggers.customer_list.operation.perform);
+    expect(clients.length).toBeGreaterThan(0);
+    expect(clients[0].label).toBeTruthy();
     const updated = await run(App.creates.update_customer.operation.perform, {
       customer_uuid: client.id,
       comment: 'Updated by the Zapier live test',
