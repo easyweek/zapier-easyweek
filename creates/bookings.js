@@ -1,15 +1,17 @@
 'use strict';
 
-const { request, withId, compact } = require('../lib/api');
+const { request, withId, compact, localTime } = require('../lib/api');
 const fields = require('../lib/fields');
+
+// A string on purpose: a datetime field would get the Zapier account's time zone added before EasyWeek sees it.
+const timeHelp =
+  'Local time of the location, for example `2026-12-10 14:00`, or a time with an offset such as `2026-12-10T14:00:00+01:00`.';
 
 const startsAt = {
   key: 'starts_at',
   label: 'Start Time',
-  type: 'datetime',
   required: true,
-  helpText:
-    'When the visit starts. A time without a time zone is read in the time zone of the location. Use the Find Next Free Time Slot search to get a free time.',
+  helpText: `When the visit starts. ${timeHelp} The Find Next Free Time Slot search returns a free time in this form.`,
 };
 
 const asBooking = (bookingUuid, data) => ({ id: bookingUuid, ...data });
@@ -45,7 +47,7 @@ const createBooking = {
           location_uuid: input.location_uuid,
           service_uuid: input.service_uuid,
           staffer_uuid: input.staffer_uuid,
-          starts_at: input.starts_at,
+          starts_at: localTime(input.starts_at),
           customer_first_name: input.customer_first_name,
           customer_last_name: input.customer_last_name,
           customer_phone: input.customer_phone,
@@ -80,7 +82,7 @@ const rescheduleBooking = {
     perform: async (z, bundle) => {
       const input = bundle.inputData;
       const data = await request(z, 'PUT', `/bookings/${input.booking_uuid}/reschedule`, {
-        body: { starts_at: input.starts_at, send_notification: input.send_notification === true || input.send_notification === 'true' },
+        body: { starts_at: localTime(input.starts_at), send_notification: input.send_notification === true || input.send_notification === 'true' },
       });
       return asBooking(input.booking_uuid, data);
     },
@@ -159,8 +161,8 @@ const blockTime = {
     inputFields: [
       fields.location(),
       fields.staff(true, 'Whose schedule to block.'),
-      { key: 'starts_at', label: 'From', type: 'datetime', required: true },
-      { key: 'ends_at', label: 'To', type: 'datetime', required: true },
+      { key: 'starts_at', label: 'From', required: true, helpText: timeHelp },
+      { key: 'ends_at', label: 'To', required: true, helpText: timeHelp },
       { key: 'comment', label: 'Comment', helpText: 'Up to 255 characters.' },
     ],
     perform: async (z, bundle) => {
@@ -168,8 +170,8 @@ const blockTime = {
       const data = await request(z, 'POST', `/staffers/${input.staffer_uuid}/blocked-spots`, {
         body: compact({
           location_uuid: input.location_uuid,
-          starts_at: input.starts_at,
-          ends_at: input.ends_at,
+          starts_at: localTime(input.starts_at),
+          ends_at: localTime(input.ends_at),
           comment: input.comment,
         }),
       });

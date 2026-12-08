@@ -220,3 +220,25 @@ describe('sales and reviews', () => {
     expect(result.id).toBe('b-9');
   });
 });
+
+describe('times', () => {
+  test('a local time goes to EasyWeek without a time zone added', async () => {
+    nock(API)
+      .put('/bookings/b-1/reschedule', (body) => body.starts_at === '2026-12-10T11:00' && body.send_notification === false)
+      .reply(200, { uuid: 'b-1' });
+    await appTester(App.creates.reschedule_booking.operation.perform, {
+      authData,
+      inputData: { booking_uuid: 'b-1', starts_at: '2026-12-10 11:00', send_notification: false },
+    });
+  });
+
+  test('time inputs are plain strings, not Zapier datetimes', () => {
+    const timeFields = [
+      ...App.creates.create_booking.operation.inputFields,
+      ...App.creates.reschedule_booking.operation.inputFields,
+      ...App.creates.block_time.operation.inputFields,
+    ].filter((field) => ['starts_at', 'ends_at'].includes(field.key));
+    expect(timeFields.length).toBe(4);
+    expect(timeFields.every((field) => field.type === undefined)).toBe(true);
+  });
+});
